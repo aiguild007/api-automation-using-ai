@@ -1,0 +1,579 @@
+{
+  "info": {
+    "_postman_id": "03471660-7b3a-4cd5-af56-5b023d89d287",
+    "name": "ECommerce_Collection",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Register User API",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status code indicates successful registration (200/201)', function () {",
+              "    pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+              "});",
+              "",
+              "pm.test('Response time is acceptable (<5000ms)', function () {",
+              "    pm.expect(pm.response.responseTime).to.be.below(5000);",
+              "});",
+              "",
+              "pm.test('Content-Type header is application/json', function () {",
+              "    pm.response.to.have.header('Content-Type');",
+              "    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json');",
+              "});",
+              "",
+              "let jsonData;",
+              "pm.test('Response body is valid JSON', function () {",
+              "    jsonData = pm.response.json();",
+              "    pm.expect(jsonData).to.be.an('object');",
+              "});",
+              "",
+              "console.log('Register User API response:', JSON.stringify(jsonData));",
+              "",
+              "pm.test('Response schema: message field is present and is a string', function () {",
+              "    pm.expect(jsonData).to.have.property('message').that.is.a('string');",
+              "});",
+              "",
+              "pm.test('Response confirms successful registration', function () {",
+              "    pm.expect(jsonData.message).to.eql('Registered Successfully');",
+              "});",
+              "",
+              "pm.test('Generated unique test data was used for this registration', function () {",
+              "    pm.expect(pm.collectionVariables.get('userEmail')).to.include('@');",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        },
+        {
+          "listen": "prerequest",
+          "script": {
+            "exec": [
+              "// Lightweight Faker-style data generator \u2014 no external package/install required.",
+              "// Produces a new random identity + password on every run, so it also works unmodified in Newman/CI.",
+              "",
+              "const firstNames = ['James','Mary','Robert','Patricia','John','Jennifer','Michael','Linda','David','Elizabeth','William','Barbara','Richard','Susan','Joseph','Jessica','Thomas','Sarah','Charles','Karen','Daniel','Nancy','Matthew','Lisa','Anthony','Betty','Mark','Margaret','Donald','Sandra','Steven','Ashley','Paul','Kimberly','Andrew','Emily','Joshua','Donna','Kenneth','Michelle'];",
+              "const lastNames = ['Smith','Johnson','Williams','Brown','Jones','Garcia','Miller','Davis','Rodriguez','Martinez','Hernandez','Lopez','Gonzalez','Wilson','Anderson','Thomas','Taylor','Moore','Jackson','Martin','Lee','Perez','Thompson','White','Harris','Sanchez','Clark','Ramirez','Lewis','Robinson'];",
+              "",
+              "function pickRandom(source) {",
+              "    return source[Math.floor(Math.random() * source.length)];",
+              "}",
+              "",
+              "const firstName = pickRandom(firstNames);",
+              "const lastName = pickRandom(lastNames);",
+              "",
+              "// Timestamp + random digits guarantees a unique email even across rapid back-to-back regression runs",
+              "const uniqueSuffix = `${Date.now()}${Math.floor(Math.random() * 10000)}`;",
+              "const uniqueEmail = `${firstName}.${lastName}.${uniqueSuffix}@mailinator.com`.toLowerCase();",
+              "",
+              "// Generate a fresh password each run, guaranteeing at least one upper, lower, digit and special char",
+              "const upper = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';",
+              "const lower = 'abcdefghijklmnopqrstuvwxyz';",
+              "const digits = '0123456789';",
+              "const special = '@#$%&*!';",
+              "const allChars = upper + lower + digits + special;",
+              "",
+              "function generatePassword(length) {",
+              "    let chars = [pickRandom(upper), pickRandom(lower), pickRandom(digits), pickRandom(special)];",
+              "    while (chars.length < length) {",
+              "        chars.push(pickRandom(allChars));",
+              "    }",
+              "    // Shuffle so the guaranteed characters aren't always in the same positions",
+              "    for (let i = chars.length - 1; i > 0; i--) {",
+              "        const j = Math.floor(Math.random() * (i + 1));",
+              "        [chars[i], chars[j]] = [chars[j], chars[i]];",
+              "    }",
+              "    return chars.join('');",
+              "}",
+              "",
+              "const userPassword = generatePassword(10);",
+              "",
+              "// Store as collection variables so {{firstName}}, {{lastName}}, {{userEmail}}, {{userPassword}}",
+              "// resolve here AND in every other request in this collection (Login API, etc.)",
+              "pm.collectionVariables.set('firstName', firstName);",
+              "pm.collectionVariables.set('lastName', lastName);",
+              "pm.collectionVariables.set('userEmail', uniqueEmail);",
+              "pm.collectionVariables.set('userPassword', userPassword);",
+              "",
+              "console.log(`Generated test data -> firstName: ${firstName}, lastName: ${lastName}, userEmail: ${uniqueEmail}, userPassword: ${userPassword}`);"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n    \"firstName\": \"{{firstName}}\",\n    \"lastName\": \"{{lastName}}\",\n    \"userEmail\": \"{{userEmail}}\",\n    \"userRole\": \"customer\",\n    \"occupation\": \"Doctor\",\n    \"gender\": \"Male\",\n    \"userMobile\": \"9843535333\",\n    \"userPassword\": \"{{userPassword}}\",\n    \"confirmPassword\": \"{{userPassword}}\",\n    \"required\": true\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/auth/register",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "auth",
+            "register"
+          ]
+        }
+      },
+      "response": [],
+      "protocolProfileBehavior": {
+        "disableBodyPruning": true
+      }
+    },
+    {
+      "name": "Login API",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Login successful (status 200)', function () {",
+              "    pm.expect(pm.response.code).to.equal(200);",
+              "});",
+              "",
+              "pm.test('Response time is acceptable (<5000ms)', function () {",
+              "    pm.expect(pm.response.responseTime).to.be.below(5000);",
+              "});",
+              "",
+              "pm.test('Content-Type header is application/json', function () {",
+              "    pm.response.to.have.header('Content-Type');",
+              "    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json');",
+              "});",
+              "",
+              "let jsonData;",
+              "pm.test('Response body is valid JSON', function () {",
+              "    jsonData = pm.response.json();",
+              "    pm.expect(jsonData).to.be.an('object');",
+              "});",
+              "",
+              "console.log('Login API response:', JSON.stringify(jsonData));",
+              "",
+              "pm.test('Response schema: message, token and userId are present with correct types', function () {",
+              "    pm.expect(jsonData).to.have.property('message').that.is.a('string');",
+              "    pm.expect(jsonData).to.have.property('token').that.is.a('string');",
+              "    pm.expect(jsonData).to.have.property('userId').that.is.a('string');",
+              "});",
+              "",
+              "pm.test('Response confirms successful login', function () {",
+              "    pm.expect(jsonData.message).to.eql('Login Successfully');",
+              "});",
+              "",
+              "pm.test('userId is a valid MongoDB ObjectId', function () {",
+              "    pm.expect(jsonData.userId).to.match(/^[a-f\\d]{24}$/i);",
+              "});",
+              "",
+              "pm.test('token is a well-formed JWT (three dot-separated segments)', function () {",
+              "    pm.expect(jsonData.token).to.match(/^[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+$/);",
+              "});",
+              "",
+              "pm.test('JWT payload confirms it was issued for the user we just logged in as', function () {",
+              "    function base64UrlDecode(segment) {",
+              "        let normalized = segment.replace(/-/g, '+').replace(/_/g, '/');",
+              "        while (normalized.length % 4) { normalized += '='; }",
+              "        return JSON.parse(atob(normalized));",
+              "    }",
+              "    const payload = base64UrlDecode(jsonData.token.split('.')[1]);",
+              "    pm.expect(payload.userEmail).to.eql(pm.collectionVariables.get('userEmail'));",
+              "    pm.expect(payload._id).to.eql(jsonData.userId);",
+              "});",
+              "",
+              "// Store the fresh token and userId for downstream requests (Create Product, Create Order, View Order Details)",
+              "pm.collectionVariables.set('json_web_token_08ol', jsonData.token);",
+              "pm.collectionVariables.set('userId', jsonData.userId);",
+              "console.log('Stored fresh JWT token (json_web_token_08ol) and userId for downstream requests');"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n    \"userEmail\": \"{{userEmail}}\",\n    \"userPassword\": \"{{userPassword}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/auth/login",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "auth",
+            "login"
+          ]
+        }
+      },
+      "response": [],
+      "protocolProfileBehavior": {
+        "disableBodyPruning": true
+      }
+    },
+    {
+      "name": "Create Product API",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Product created successfully (200/201)', function () {",
+              "    pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+              "});",
+              "",
+              "pm.test('Response time is acceptable (<5000ms)', function () {",
+              "    pm.expect(pm.response.responseTime).to.be.below(5000);",
+              "});",
+              "",
+              "pm.test('Content-Type header is application/json', function () {",
+              "    pm.response.to.have.header('Content-Type');",
+              "    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json');",
+              "});",
+              "",
+              "let jsonData;",
+              "pm.test('Response body is valid JSON', function () {",
+              "    jsonData = pm.response.json();",
+              "    pm.expect(jsonData).to.be.an('object');",
+              "});",
+              "",
+              "console.log('Create Product API response:', JSON.stringify(jsonData));",
+              "",
+              "pm.test('Response schema: productId and message are present with correct types', function () {",
+              "    pm.expect(jsonData).to.have.property('productId').that.is.a('string');",
+              "    pm.expect(jsonData).to.have.property('message').that.is.a('string');",
+              "});",
+              "",
+              "pm.test('Response confirms product was added', function () {",
+              "    pm.expect(jsonData.message).to.eql('Product Added Successfully');",
+              "});",
+              "",
+              "pm.test('productId is a valid MongoDB ObjectId', function () {",
+              "    pm.expect(jsonData.productId).to.match(/^[a-f\\d]{24}$/i);",
+              "});",
+              "",
+              "const productId = jsonData && jsonData.productId;",
+              "",
+              "pm.test('New product ID captured', function () {",
+              "    pm.expect(productId).to.exist;",
+              "});",
+              "",
+              "if (productId) {",
+              "    pm.collectionVariables.set('productId', productId);",
+              "    console.log('Stored newly created productId for Create Order API ->', productId);",
+              "}"
+            ],
+            "type": "text/javascript"
+          }
+        },
+        {
+          "listen": "prerequest",
+          "script": {
+            "exec": [
+              "// Generate a unique product name every run, always within the API's \"3 to 20 characters\" rule.",
+              "const productNouns = ['Watch','Backpack','Jacket','Sneakers','Sunglasses','Wallet','Belt','Cap','Scarf','Bag'];",
+              "",
+              "function pickRandom(arr) { return arr[Math.floor(Math.random() * arr.length)]; }",
+              "",
+              "const noun = pickRandom(productNouns);",
+              "// 6 digits from the timestamp + 2 random digits = up to 8 digits of uniqueness.",
+              "// Longest noun (Sunglasses, 10 chars) + 8 digits = 18 chars, safely under the 20-char limit.",
+              "const uniqueDigits = `${Date.now()}`.slice(-6) + String(Math.floor(Math.random() * 100)).padStart(2, '0');",
+              "let productName = `${noun}${uniqueDigits}`;",
+              "",
+              "// Defensive guard in case the pool above ever changes and pushes length out of range",
+              "if (productName.length > 20) {",
+              "    productName = productName.slice(0, 20);",
+              "}",
+              "if (productName.length < 3) {",
+              "    productName = productName.padEnd(3, '0');",
+              "}",
+              "",
+              "pm.collectionVariables.set('productName', productName);",
+              "console.log(`Generated unique product name -> ${productName} (length: ${productName.length})`);"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "{{json_web_token_08ol}}"
+          }
+        ],
+        "body": {
+          "mode": "urlencoded",
+          "urlencoded": [
+            {
+              "key": "productName",
+              "type": "text",
+              "value": "{{productName}}"
+            },
+            {
+              "key": "productAddedBy",
+              "type": "text",
+              "value": "631b4094c4d0c51f4f1b819f"
+            },
+            {
+              "key": "productCategory",
+              "type": "text",
+              "value": "Fashion"
+            },
+            {
+              "key": "productSubCategory",
+              "type": "text",
+              "value": "Watches"
+            },
+            {
+              "key": "productPrice",
+              "type": "text",
+              "value": "22500"
+            },
+            {
+              "key": "productDescription",
+              "type": "text",
+              "value": "Diesel Watches"
+            },
+            {
+              "key": "productFor",
+              "type": "text",
+              "value": "Men"
+            }
+          ]
+        },
+        "url": {
+          "raw": "{{baseUrl}}/product/add-product",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "product",
+            "add-product"
+          ]
+        }
+      },
+      "response": [],
+      "protocolProfileBehavior": {
+        "disabledSystemHeaders": {}
+      }
+    },
+    {
+      "name": "Create Order API",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Order created successfully (200/201)', function () {",
+              "    pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+              "});",
+              "",
+              "pm.test('Response time is acceptable (<5000ms)', function () {",
+              "    pm.expect(pm.response.responseTime).to.be.below(5000);",
+              "});",
+              "",
+              "pm.test('Content-Type header is application/json', function () {",
+              "    pm.response.to.have.header('Content-Type');",
+              "    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json');",
+              "});",
+              "",
+              "let jsonData;",
+              "pm.test('Response body is valid JSON', function () {",
+              "    jsonData = pm.response.json();",
+              "    pm.expect(jsonData).to.be.an('object');",
+              "});",
+              "",
+              "console.log('Create Order API response:', JSON.stringify(jsonData));",
+              "",
+              "pm.test('Response schema: orders and productOrderId are non-empty arrays, message is a string', function () {",
+              "    pm.expect(jsonData).to.have.property('orders').that.is.an('array').with.lengthOf.at.least(1);",
+              "    pm.expect(jsonData).to.have.property('productOrderId').that.is.an('array').with.lengthOf.at.least(1);",
+              "    pm.expect(jsonData).to.have.property('message').that.is.a('string');",
+              "});",
+              "",
+              "pm.test('Response confirms order was placed', function () {",
+              "    pm.expect(jsonData.message).to.eql('Order Placed Successfully');",
+              "});",
+              "",
+              "pm.test('Every order id and product order id is a valid MongoDB ObjectId', function () {",
+              "    const objectIdPattern = /^[a-f\\d]{24}$/i;",
+              "    jsonData.orders.forEach(function (id) { pm.expect(id).to.match(objectIdPattern); });",
+              "    jsonData.productOrderId.forEach(function (id) { pm.expect(id).to.match(objectIdPattern); });",
+              "});",
+              "",
+              "pm.test('Order was placed for the product we just created', function () {",
+              "    pm.expect(jsonData.productOrderId).to.include(pm.collectionVariables.get('productId'));",
+              "});",
+              "",
+              "const orderId = Array.isArray(jsonData.orders) ? jsonData.orders[0] : undefined;",
+              "",
+              "pm.test('New order ID captured', function () {",
+              "    pm.expect(orderId).to.exist;",
+              "});",
+              "",
+              "if (orderId) {",
+              "    pm.collectionVariables.set('orderId', orderId);",
+              "    console.log('Stored newly created orderId for View Order Details API ->', orderId);",
+              "}"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "{{json_web_token_08ol}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n    \"orders\": [\n        {\n            \"country\": \"India\",\n            \"productOrderedId\": \"{{productId}}\"\n        }\n    ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/order/create-order",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "order",
+            "create-order"
+          ]
+        }
+      },
+      "response": [],
+      "protocolProfileBehavior": {
+        "disableBodyPruning": true
+      }
+    },
+    {
+      "name": "View Order Details",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Order details fetched successfully (200)', function () {",
+              "    pm.expect(pm.response.code).to.equal(200);",
+              "});",
+              "",
+              "let jsonData;",
+              "pm.test('Response body is valid JSON', function () {",
+              "    jsonData = pm.response.json();",
+              "    pm.expect(jsonData).to.be.an('object');",
+              "});",
+              "",
+              "console.log('View Order Details API response:', JSON.stringify(jsonData));",
+              "",
+              "const expectedOrderId = pm.collectionVariables.get('orderId');",
+              "",
+              "pm.test('Returned details match the order just created', function () {",
+              "    pm.expect(expectedOrderId, 'orderId collection variable was not set \u2014 run Create Order API first').to.exist;",
+              "    pm.expect(JSON.stringify(jsonData)).to.include(expectedOrderId);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "{{json_web_token_08ol}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/order/get-orders-details?id={{orderId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "order",
+            "get-orders-details"
+          ],
+          "query": [
+            {
+              "key": "id",
+              "value": "{{orderId}}"
+            }
+          ]
+        }
+      },
+      "response": []
+    }
+  ],
+  "variable": [
+    {
+      "key": "json_web_token_08ol",
+      "secret": true
+    },
+    {
+      "key": "firstName",
+      "value": ""
+    },
+    {
+      "key": "lastName",
+      "value": ""
+    },
+    {
+      "key": "userEmail",
+      "value": ""
+    },
+    {
+      "key": "userPassword",
+      "value": ""
+    },
+    {
+      "key": "productName",
+      "value": ""
+    },
+    {
+      "key": "productId",
+      "value": ""
+    },
+    {
+      "key": "orderId",
+      "value": ""
+    },
+    {
+      "key": "userId",
+      "value": ""
+    }
+  ]
+}

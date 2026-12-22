@@ -1,0 +1,42 @@
+name: API Regression Suite
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch: {}
+  schedule:
+    - cron: '0 3 * * *'  # daily at 03:00 UTC
+
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        environment: [ QA ]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install Newman
+        run: npm install -g newman
+
+      - name: Run ECommerce_Collection against ${{ matrix.environment }}
+        run: |
+          newman run postman/ECommerce_Collection.postman_collection.json \
+            -e postman/${{ matrix.environment }}.postman_environment.json \
+            --reporters cli,junit \
+            --reporter-junit-export newman-report-${{ matrix.environment }}.xml
+
+      - name: Upload test report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: newman-report-${{ matrix.environment }}
+          path: newman-report-${{ matrix.environment }}.xml
